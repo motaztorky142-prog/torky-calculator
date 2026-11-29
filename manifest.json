@@ -1,0 +1,11 @@
+{
+  "background_color": "#ffffff",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "TORKY Calculator",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "TORKY Calculator",
+  "start_url": "/",
+  "theme_color": "#ffffff"
+}
