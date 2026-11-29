@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TORKY – آلة حاسبة علمية</title>
+<style>
+:root{
+  --body:#2b2e33;--body-edge:#1a1c1f;--lcd:#c8d4b8;--lcd-dark:#aab899;--lcd-text:#1d2a17;
+  --key:#3a3d42;--key-top:#46494f;--key-fn:#1f3a52;--key-fn-top:#2a4a68;--key-num:#101214;--key-num-top:#1c1f22;
+  --key-eq:#d6472c;--key-eq-top:#ef5a3c;--accent:#ff8a4c;--text:#e9e9e9;
+  color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)
+}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%}
+body{margin:0;background:#0d0e10;color:var(--text);font-family:Tahoma,Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:14px}
+.shell{
+  width:100%;max-width:380px;background:linear-gradient(160deg,var(--body),var(--body-edge));
+  border-radius:16px;padding:16px 14px 18px;box-shadow:0 20px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08);
+  border:1px solid #000;
+}
+.brand{display:flex;align-items:baseline;justify-content:space-between;padding:2px 6px 10px;direction:ltr}
+.brand b{font-size:1.3rem;font-weight:900;letter-spacing:2px;color:#fff;font-style:italic}
+.brand span{font-size:.62rem;color:#9a9ea5;letter-spacing:1px}
+.lcd{
+  background:linear-gradient(180deg,var(--lcd),var(--lcd-dark));
+  border-radius:8px;padding:10px 14px 12px;margin-bottom:14px;
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.35);direction:ltr;
+}
+.lcd-top{display:flex;justify-content:space-between;color:var(--lcd-text);opacity:.75;font-size:.65rem;font-weight:700;letter-spacing:1px;margin-bottom:4px;font-family:'Courier New',monospace}
+.lcd-top span.off{opacity:.25}
+.expr{color:var(--lcd-text);opacity:.8;font-family:'Courier New',monospace;font-size:1rem;min-height:1.3em;white-space:nowrap;overflow-x:auto;text-align:left}
+.result{color:var(--lcd-text);font-family:'Courier New',monospace;font-weight:700;font-size:clamp(1.8rem,8vw,2.3rem);text-align:left;white-space:nowrap;overflow-x:auto;letter-spacing:1px}
+.row{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:7px}
+.row.main{grid-template-columns:repeat(4,1fr)}
+button{
+  border:0;border-radius:8px;font:inherit;cursor:pointer;color:var(--text);
+  background:linear-gradient(180deg,var(--key-top),var(--key));
+  box-shadow:0 3px 0 rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.08);
+  font-size:.82rem;padding:9px 0;transition:transform .05s,box-shadow .05s;
+}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.4)}
+.fn{background:linear-gradient(180deg,var(--key-fn-top),var(--key-fn));font-size:.78rem}
+.num{background:linear-gradient(180deg,var(--key-num-top),var(--key-num));font-size:1.05rem;font-weight:700}
+.op{background:linear-gradient(180deg,var(--key-fn-top),var(--key-fn));color:var(--accent);font-size:1.1rem;font-weight:700}
+.eq{background:linear-gradient(180deg,var(--key-eq-top),var(--key-eq));font-weight:800;font-size:1.1rem;grid-column:span 2}
+.zero{grid-column:span 2}
+.shift.on{outline:2px solid var(--accent)}
+.alpha.on{outline:2px solid #ffd24c;color:#ffd24c}
+.tabs{display:flex;gap:6px;padding:0 6px 10px}
+.tabbtn{flex:1;background:#202327;color:#9a9ea5;font-size:.75rem;padding:7px 0;box-shadow:none}
+.tabbtn.on{background:var(--key-fn-top);color:var(--text)}
+.panel{display:none}
+.panel.on{display:block}
+.conv-row{display:flex;gap:8px;margin-bottom:8px}
+.conv-row select,.conv-row input{flex:1;background:#1c1f22;color:var(--text);border:1px solid #000;border-radius:8px;padding:8px;font:inherit}
+.conv-eq{text-align:center;color:var(--accent);font-size:1.3rem;margin:2px 0}
+.conv-out{background:var(--lcd);color:var(--lcd-text);border-radius:8px;padding:10px 14px;font-family:'Courier New',monospace;font-size:1.4rem;font-weight:700;text-align:left;direction:ltr;margin-bottom:14px}
+.hist-list{max-height:320px;overflow-y:auto;margin-bottom:10px}
+.hist-item{border-bottom:1px solid #000;padding:8px 4px;direction:ltr;text-align:left;cursor:pointer}
+.hist-item small{display:block;color:#9a9ea5;font-size:.75rem}
+.hist-item b{font-family:'Courier New',monospace}
+.hist-empty{color:#9a9ea5;text-align:center;padding:20px 0;font-size:.85rem}
+.clearhist{width:100%}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="shell" role="application" aria-label="آلة حاسبة TORKY">
+  <div class="brand"><b>TORKY</b><span>fx-991 SCIENTIFIC</span></div>
+  <div class="tabs">
+    <button class="tabbtn on" data-tab="calc">حاسبة</button>
+    <button class="tabbtn" data-tab="conv">تحويل</button>
+    <button class="tabbtn" data-tab="hist">السجل</button>
+  </div>
+
+  <div class="lcd">
+    <div class="lcd-top">
+      <span id="angMode">DEG</span>
+      <span id="shiftInd" class="off">SHIFT</span>
+      <span id="memInd" class="off">M</span>
+    </div>
+    <div class="expr" id="expr" aria-hidden="true">&nbsp;</div>
+    <div class="result" id="result" aria-live="polite">0</div>
+  </div>
+
+  <div class="panel on" id="panel-calc">
+  <div class="row">
+    <button class="fn shift" id="shiftBtn">SHIFT</button>
+    <button class="fn alpha" id="alphaBtn">ALPHA</button>
+    <button class="fn" id="angBtn">DEG</button>
+    <button class="fn" data-m="mc">MC</button>
+    <button class="fn" data-m="m+">M+</button>
+  </div>
+  <div class="row">
+    <button class="fn" data-m="mr">MR</button>
+    <button class="fn" data-v="A">A</button>
+    <button class="fn" data-v="B">B</button>
+    <button class="fn" data-v="C">C</button>
+    <button class="fn" data-act="store">STO</button>
+  </div>
+  <div class="row">
+    <button class="fn" data-f="sin">sin</button>
+    <button class="fn" data-f="cos">cos</button>
+    <button class="fn" data-f="tan">tan</button>
+    <button class="fn" data-f="log">log</button>
+    <button class="fn" data-f="ln">ln</button>
+  </div>
+  <div class="row">
+    <button class="fn" data-f="sqrt">√</button>
+    <button class="fn" data-f="cbrt">∛</button>
+    <button class="fn" data-f="sq">x²</button>
+    <button class="fn" data-f="cube">x³</button>
+    <button class="fn" data-op="^">xʸ</button>
+  </div>
+  <div class="row">
+    <button class="fn" data-f="nroot">ʸ√x</button>
+    <button class="fn" data-f="pow10">10ˣ</button>
+    <button class="fn" data-f="powe">eˣ</button>
+    <button class="fn" data-f="fact">x!</button>
+    <button class="fn" data-f="inv">1/x</button>
+  </div>
+  <div class="row">
+    <button class="fn" data-c="(">(</button>
+    <button class="fn" data-c=")">)</button>
+    <button class="fn" data-c="pi">π</button>
+    <button class="fn" data-c="e">e</button>
+    <button class="fn" data-f="pct">%</button>
+  </div>
+
+  <div class="row main">
+    <button class="op" data-act="clear">AC</button>
+    <button class="op" data-act="back">⌫</button>
+    <button class="op" data-act="neg">+/−</button>
+    <button class="op" data-c="/">÷</button>
+  </div>
+  <div class="row main">
+    <button class="num" data-c="7">7</button><button class="num" data-c="8">8</button><button class="num" data-c="9">9</button>
+    <button class="op" data-c="*">×</button>
+  </div>
+  <div class="row main">
+    <button class="num" data-c="4">4</button><button class="num" data-c="5">5</button><button class="num" data-c="6">6</button>
+    <button class="op" data-c="-">−</button>
+  </div>
+  <div class="row main">
+    <button class="num" data-c="1">1</button><button class="num" data-c="2">2</button><button class="num" data-c="3">3</button>
+    <button class="op" data-c="+">+</button>
+  </div>
+  <div class="row main">
+    <button class="num zero" data-c="0">0</button>
+    <button class="num" data-c=".">.</button>
+    <button class="eq" data-act="eq">=</button>
+  </div>
+  </div>
+
+  <div class="panel" id="panel-conv">
+    <div class="conv-row"><select id="convCat"></select></div>
+    <div class="conv-row">
+      <input type="number" id="convIn" value="1" inputmode="decimal">
+      <select id="convFrom"></select>
+    </div>
+    <div class="conv-eq">=</div>
+    <div class="conv-row"><select id="convTo"></select></div>
+    <div class="conv-out" id="convOut">0</div>
+  </div>
+
+  <div class="panel" id="panel-hist">
+    <div class="hist-list" id="histList"></div>
+    <button class="op clearhist" id="clearHist">امسح السجل</button>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const exprEl=$('expr'),resEl=$('result');
+let expr='',ans=0,mem=0,justEq=false,shift=false,deg=true,alpha=false,vars={A:0,B:0,C:0},pendingStore=false;
+let hist=[];
+try{hist=JSON.parse(localStorage.getItem('torky_hist')||'[]')||[]}catch(e){hist=[]}
+function saveHist(){try{localStorage.setItem('torky_hist',JSON.stringify(hist.slice(0,50)))}catch(e){}}
+function pushHist(e,r){hist.unshift({e,r});saveHist();renderHist()}
+function renderHist(){
+  const box=$('histList');box.textContent='';
+  if(!hist.length){const d=document.createElement('div');d.className='hist-empty';d.textContent='السجل فاضي لسه.';box.append(d);return}
+  hist.forEach(h=>{
+    const d=document.createElement('div');d.className='hist-item';
+    const s=document.createElement('small');s.textContent=h.e;
+    const b=document.createElement('b');b.textContent='= '+h.r;
+    d.append(s,b);
+    d.onclick=()=>{expr=h.r;justEq=true;render();resEl.textContent=h.r;switchTab('calc')};
+    box.append(d);
+  });
+}
+$('clearHist').onclick=()=>{hist=[];saveHist();renderHist()};
+function switchTab(name){
+  document.querySelectorAll('.tabbtn').forEach(b=>b.classList.toggle('on',b.dataset.tab===name));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='panel-'+name));
+  if(name==='hist')renderHist();
+}
+document.querySelectorAll('.tabbtn').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+
+const UNITS={
+  'الطول':{m:1,km:1000,cm:.01,mm:.001,mile:1609.344,yard:.9144,foot:.3048,inch:.0254},
+  'الوزن':{kg:1,g:.001,mg:.000001,ton:1000,lb:.453592,oz:.0283495},
+  'الحرارة':null,
+  'المساحة':{'m²':1,'km²':1e6,'cm²':.0001,hectare:10000,acre:4046.86},
+  'الحجم':{liter:1,ml:.001,'m³':1000,gallon:3.78541,cup:.24}
+};
+const TEMP_UNITS=['°C','°F','K'];
+function tempConv(v,f,t){
+  let c= f==='°C'?v : f==='°F'?(v-32)*5/9 : v-273.15;
+  return t==='°C'?c : t==='°F'?c*9/5+32 : c+273.15;
+}
+function fillSelect(sel,opts){sel.textContent='';opts.forEach(o=>{const op=document.createElement('option');op.value=o;op.textContent=o;sel.append(op)})}
+fillSelect($('convCat'),Object.keys(UNITS));
+function loadUnits(){
+  const cat=$('convCat').value;
+  const opts=cat==='الحرارة'?TEMP_UNITS:Object.keys(UNITS[cat]);
+  fillSelect($('convFrom'),opts);fillSelect($('convTo'),opts);
+  if(opts.length>1)$('convTo').selectedIndex=1;
+  doConv();
+}
+function doConv(){
+  const cat=$('convCat').value,f=$('convFrom').value,t=$('convTo').value,v=parseFloat($('convIn').value)||0;
+  let r;
+  if(cat==='الحرارة')r=tempConv(v,f,t);
+  else r=v*UNITS[cat][f]/UNITS[cat][t];
+  $('convOut').textContent=fmt(r)+' '+t;
+}
+$('convCat').onchange=loadUnits;
+$('convFrom').onchange=doConv;$('convTo').onchange=doConv;$('convIn').oninput=doConv;
+loadUnits();
+
+function render(){exprEl.innerHTML=(expr||'').replace(/\*/g,'×').replace(/\//g,'÷')||'&nbsp;'}
+function fmt(n){
+  if(!isFinite(n))return 'Error';
+  if(Math.abs(n)>1e13||(Math.abs(n)<1e-9&&n!==0))return n.toExponential(6);
+  return Number(n.toFixed(10)).toString();
+}
+function prep(s){
+  s=s.replace(/π/g,'PI').replace(/(?<![a-zA-Z])e(?![a-zA-Z])/g,'E');
+  s=s.replace(/\bA\b/g,'('+vars.A+')').replace(/\bB\b/g,'('+vars.B+')').replace(/\bC\b/g,'('+vars.C+')');
+  s=s.replace(/(\d+(\.\d+)?)!/g,(_,n)=>{let v=Math.round(parseFloat(n)),r=1;if(v<0||v>170)return 'NaN';for(let i=2;i<=v;i++)r*=i;return r});
+  return s.replace(/\^/g,'**');
+}
+function run(s){
+  const d2r=Math.PI/180;
+  const sin=x=>Math.sin(deg?x*d2r:x),cos=x=>Math.cos(deg?x*d2r:x),tan=x=>Math.tan(deg?x*d2r:x);
+  const cbrt=Math.cbrt,nroot=(x,n)=>Math.sign(x)*Math.pow(Math.abs(x),1/n);
+  return Function('"use strict";const PI=Math.PI,E=Math.E,sin=arguments[0],cos=arguments[1],tan=arguments[2],ln=Math.log,log=Math.log10,sqrt=Math.sqrt,cbrt=arguments[3],nroot=arguments[4];return ('+s+')')(sin,cos,tan,cbrt,nroot);
+}
+function preview(){
+  try{const v=run(prep(expr));if(typeof v==='number'&&isFinite(v))resEl.textContent=fmt(v)}catch(e){}
+}
+function append(c){
+  if(justEq){justEq=false;if(/^[0-9.]$/.test(c))expr=''}
+  expr+=c;render();resEl.textContent=expr?resEl.textContent:'0';preview();
+}
+function evaluate(){
+  if(!expr)return;
+  try{
+    const v=run(prep(expr));
+    if(typeof v!=='number'||isNaN(v))throw 0;
+    ans=v;const prevExpr=expr;resEl.textContent=fmt(v);expr=fmt(v);justEq=true;render();
+    pushHist(prevExpr.replace(/\*/g,'×').replace(/\//g,'÷'),fmt(v));
+  }catch(e){resEl.textContent='Error';justEq=true}
+}
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{
+  const c=b.dataset.c;
+  if(c==='pi')append('π');else if(c==='e')append('e');else append(c);
+});
+document.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>append(b.dataset.op));
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{
+  const f=b.dataset.f;justEq=false;
+  if(f==='sqrt')expr+='sqrt(';
+  else if(f==='sin')expr+='sin(';
+  else if(f==='cos')expr+='cos(';
+  else if(f==='tan')expr+='tan(';
+  else if(f==='ln')expr+='ln(';
+  else if(f==='log')expr+='log(';
+  else if(f==='sq')expr+='^2';
+  else if(f==='inv')expr='1/('+expr+')';
+  else if(f==='fact')expr+='!';
+  else if(f==='pct')expr='('+expr+')/100';
+  else if(f==='cbrt')expr+='cbrt(';
+  else if(f==='cube')expr+='^3';
+  else if(f==='nroot')expr='nroot('+expr+',';
+  else if(f==='pow10')expr='10^('+expr+')';
+  else if(f==='powe')expr='E^('+expr+')';
+  render();preview();
+});
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{
+  const v=b.dataset.v;
+  if(pendingStore){vars[v]=ans||parseFloat(resEl.textContent)||0;pendingStore=false;$('alphaBtn').classList.remove('on');resEl.textContent=fmt(vars[v])+' → '+v}
+  else append(v);
+});
+$('alphaBtn').onclick=()=>{alpha=!alpha;$('alphaBtn').classList.toggle('on',alpha)};
+document.querySelector('[data-act="store"]').onclick=()=>{pendingStore=true;$('alphaBtn').classList.add('on')};
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{
+  const m=b.dataset.m;
+  if(m==='mc')mem=0;
+  else if(m==='m+')mem+=ans||parseFloat(resEl.textContent)||0;
+  else if(m==='mr')append(fmt(mem));
+  $('memInd').classList.toggle('off',!mem);
+});
+$('shiftBtn').onclick=()=>{shift=!shift;$('shiftBtn').classList.toggle('on',shift);$('shiftInd').classList.toggle('off',!shift)};
+$('angBtn').onclick=()=>{deg=!deg;$('angBtn').textContent=deg?'DEG':'RAD';$('angMode').textContent=deg?'DEG':'RAD';preview()};
+
+document.querySelectorAll('.row.main [data-act]').forEach(b=>b.onclick=()=>{
+  const a=b.dataset.act;
+  if(a==='clear'){expr='';justEq=false;render();resEl.textContent='0'}
+  else if(a==='back'){expr=expr.slice(0,-1);render();expr?preview():resEl.textContent='0'}
+  else if(a==='neg'){if(expr)expr='-('+expr+')';render();preview()}
+  else if(a==='eq')evaluate();
+});
+
+window.addEventListener('keydown',e=>{
+  const k=e.key;
+  if(/[0-9.+\-*/()]/.test(k)){append(k);e.preventDefault()}
+  else if(k==='Enter'||k==='='){evaluate();e.preventDefault()}
+  else if(k==='Backspace'){expr=expr.slice(0,-1);render();expr?preview():resEl.textContent='0';e.preventDefault()}
+  else if(k==='Escape'){expr='';render();resEl.textContent='0'}
+});
+render();
+</script>
+</body>
+</html>
